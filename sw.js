@@ -1,5 +1,5 @@
 /* طاولة — service worker (cache-first + تحديث في الخلفية) */
-const VERSION = 'tawla-v1';
+const VERSION = 'tawla-v4';
 const ASSETS = [
   './',
   './index.html',
