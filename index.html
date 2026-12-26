@@ -80,8 +80,13 @@
   .scoreBar[hidden]{display:none}
   .scoreBar b{color:var(--gold);font-size:15px}
   .scoreBar .to{color:#a98f6e;font-size:11px}
-  .ladder{display:flex;gap:4px;justify-content:center;padding:1px 0}
+  .ladder{display:flex;gap:4px;justify-content:center;padding:1px 0;flex-wrap:wrap}
   .ladder[hidden]{display:none}
+  .ladder .ladderHead{
+    flex:1 0 100%;text-align:center;font-size:11px;color:#ffe6bb;padding:0 4px 1px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .ladder .rung .own{display:block;font-size:9px;opacity:.85;font-weight:400}
   .ladder .rung{
     flex:1;text-align:center;font-size:11px;padding:2px 1px;border-radius:5px;
     background:rgba(0,0,0,.3);border:1px solid rgba(201,139,75,.2);color:#9d876c;
@@ -1084,6 +1089,7 @@
     gen: 0,
     score: { w: 0, b: 0 },
     cascade: null,
+    dblSeen: { w: 0, b: 0 },
     matchOver: true
   };
 
@@ -1336,19 +1342,34 @@
 
   function renderLadder() {
     const box = $('ladder');
-    if (!state.cascade) { box.hidden = true; box.innerHTML = ''; return; }
+    const cs = state.cascade;
+    if (!cs) { box.hidden = true; box.innerHTML = ''; return; }
     box.hidden = false;
     box.innerHTML = '';
-    const cs = state.cascade;
-    for (let i = 1; i <= 6; i++) {
+
+    // سطر واضح: مين صاحب الدبل الحالي وكام حركة
+    const head = document.createElement('div');
+    head.className = 'ladderHead';
+    head.textContent = 'دبل ' + L.DBL_NAME[cs.step] + ' ' + L.DBL_FULL[cs.step] + ' — ٤ حركات ' + toName(cs.owner);
+    box.appendChild(head);
+
+    // بنعرض بس المستويات اللي اتلعبت فعلاً في السلسلة دي
+    const levels = cs.levels && cs.levels.length ? cs.levels : [{ step: cs.step, owner: cs.owner }];
+    levels.forEach((lv, i) => {
       const d = document.createElement('div');
       let cls = 'rung';
-      if (i < cs.step) cls += ' done';
-      if (i === cs.step) cls += cs.owner === state.board.turn ? ' active' : ' opp';
+      if (i < levels.length - 1) cls += ' done';
+      else cls += (lv.owner === state.board.turn) ? ' active' : ' opp';
       d.className = cls;
-      d.textContent = L.DBL_NAME[i];
+      const nm = document.createElement('span');
+      nm.textContent = L.DBL_NAME[lv.step] + ' ' + L.DBL_FULL[lv.step];
+      const own = document.createElement('span');
+      own.className = 'own';
+      own.textContent = toName(lv.owner);
+      d.appendChild(nm);
+      d.appendChild(own);
       box.appendChild(d);
-    }
+    });
   }
 
   function renderStatus() {
@@ -1532,10 +1553,16 @@
     state.remain = dice.map((_, i) => i);
   }
 
+  /* سلسلة الدبل: أول دبل لكل لاعب (لوحده) بيتلعب عادي ٤ حركات من غير سلسلة ومفيش حاجة بتتنقل للخصم.
+     من تاني دبل لنفس اللاعب السلسلة بتبدأ: هو بيلعب ٤، وبعدها المستوى اللي بعده بيروح للخصم كامل، وهكذا. */
   function startCascadeFor(player, dice) {
-    state.cascade = (state.variant === 'jalbhar' && dice.length === 4)
-      ? { step: dice[0], owner: player }
-      : null;
+    state.cascade = null;
+    if (state.variant !== 'jalbhar' || dice.length !== 4) return;
+    if (!state.dblSeen) state.dblSeen = { w: 0, b: 0 };
+    state.dblSeen[player] = (state.dblSeen[player] || 0) + 1;
+    if (state.dblSeen[player] === 1) return;      // أول دبل ليه: عادي، مفيش سلسلة
+    const step = dice[0];
+    state.cascade = { start: step, step, owner: player, levels: [{ step, owner: player }] };
   }
 
   /* سلسلة الدبل: أول دبل بيتلعب عادي للي رماه (٤ حركات)،
@@ -1555,11 +1582,15 @@
       if (!legalOf(state.board, who, dd, idx).length) continue;
       state.cascade.step = step;
       state.cascade.owner = who;
+      if (!state.cascade.levels) state.cascade.levels = [];
+      state.cascade.levels.push({ step, owner: who, back: who === prev });
       state.board.turn = who;
       setDice(dd);
       state.phase = 'move';
       state.selected = null;
-      state.msg = 'السلسلة ' + (who === prev ? 'رجعت ' : 'راحت ') + toName(who) + ' — ' + L.DBL_NAME[step] + ' ' + L.DBL_FULL[step];
+      state.msg = (who === prev)
+        ? nameOf(next) + ' ماعندهوش حركة في ' + L.DBL_NAME[step] + ' ' + L.DBL_FULL[step] + ' — رجع ' + toName(who)
+        : 'دبل ' + L.DBL_NAME[step] + ' ' + L.DBL_FULL[step] + ' — ٤ حركات ' + toName(who);
       if (isHuman(who)) { autoSelect(); render(); }
       else { render(); computerContinue(); }
       return true;
@@ -1891,6 +1922,7 @@
     state.busy = false;
     state.lastMove = null;
     state.cascade = null;
+    state.dblSeen = { w: 0, b: 0 };
     state.started = true;
     $('overlay').classList.remove('show');
     render();
@@ -2051,7 +2083,7 @@
         setDice(dice.slice());
         state.phase = 'move';
         state.selected = null;
-        state.cascade = (state.variant === 'jalbhar' && dice.length === 4) ? { step: dice[0], owner: state.board.turn } : null;
+        startCascadeFor(state.board.turn, dice.slice());
         autoSelect();
         render();
       },
