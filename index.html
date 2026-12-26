@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<!-- طاولة v5 — مفيش ضرب: النقطة اللي فيها قِشاط الخصم مقفولة -->
+<!-- طاولة v6 — مفيش ضرب: النقطة اللي فيها قِشاط الخصم مقفولة، وسلسلة الدبل بتتبادل بين اللاعبين -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
@@ -407,7 +407,7 @@
     <button class="btn primary wide" id="startBtn">ابدأ</button>
     <button class="btn wide" id="installBtn" hidden>ثبّت اللعبة على الشاشة</button>
     <p class="iosHint" id="installHint" hidden>على الآيفون: اضغط زر المشاركة (□↑) تحت، وبعدين «إضافة إلى الشاشة الرئيسية».</p>
-    <p class="foot">ملف واحد، من غير تحميلات</p>
+    <p class="foot">ملف واحد، من غير تحميلات · الإصدار ٦</p>
   </div>
 </div>
 
@@ -1019,6 +1019,12 @@
     if (settings.mode === 'pvp') return p === 'w' ? 'لاعب الأبيض' : 'لاعب الأسود';
     return p === 'w' ? 'أنت' : 'الكمبيوتر';
   };
+  // صياغة عربية سليمة: «لك» / «للّاعب» بدل «لـأنت»
+  const toName = (p) => {
+    const n = nameOf(p);
+    if (n === 'أنت') return 'لك';
+    return n.indexOf('ال') === 0 ? 'لل' + n.slice(2) : 'لـ' + n;
+  };
 
   /* ---------------- طبقة الأنواع ---------------- */
 
@@ -1333,6 +1339,8 @@
       : null;
   }
 
+  /* سلسلة الدبل: أول دبل بيتلعب عادي للي رماه (٤ حركات)،
+     ومن تاني دبل المستويات بتتبادل بين اللاعبين — ٢٢ للتاني، ٣٣ للي رمى، ٤٤ للتاني… */
   function tryNextCascade() {
     if (!state.cascade) return false;
     if (state.variant !== 'jalbhar') { state.cascade = null; return false; }
@@ -1340,28 +1348,20 @@
     const step = state.cascade.step + 1;
     const dd = [step, step, step, step];
     const idx = [0, 1, 2, 3];
-    const cur = state.board.turn;
-    const opp = L.other(cur);
+    const prev = state.cascade.owner || state.board.turn;
+    const next = L.other(prev);        // التناوب: المستوى الجديد للاعب التاني
+    const order = [next, prev];        // ولو التاني ماعندوش حركة، صاحب المستوى اللي فات بيكمل
 
-    if (legalOf(state.board, cur, dd, idx).length) {
+    for (const who of order) {
+      if (!legalOf(state.board, who, dd, idx).length) continue;
       state.cascade.step = step;
+      state.cascade.owner = who;
+      state.board.turn = who;
       setDice(dd);
       state.phase = 'move';
       state.selected = null;
-      state.msg = 'كمّل — ' + L.DBL_NAME[step] + ' ' + L.DBL_FULL[step];
-      if (isHuman(cur)) { autoSelect(); render(); }
-      else { render(); computerContinue(); }
-      return true;
-    }
-    if (legalOf(state.board, opp, dd, idx).length) {
-      state.cascade.step = step;
-      state.cascade.owner = opp;
-      state.board.turn = opp;
-      setDice(dd);
-      state.phase = 'move';
-      state.selected = null;
-      state.msg = 'السلسلة راحت لـ' + nameOf(opp) + ' من ' + L.DBL_NAME[step];
-      if (isHuman(opp)) { autoSelect(); render(); }
+      state.msg = 'السلسلة ' + (who === prev ? 'رجعت ' : 'راحت ') + toName(who) + ' — ' + L.DBL_NAME[step] + ' ' + L.DBL_FULL[step];
+      if (isHuman(who)) { autoSelect(); render(); }
       else { render(); computerContinue(); }
       return true;
     }
@@ -1610,11 +1610,12 @@
         ,'مفيش ضرب — النقطة اللي فيها قِشاط الخصم مقفولة، ومفيش بار خالص.'
         ,'الخروج من البيت بعد ما الـ١٥ كلهم يوصلوه.',
         'الزهر العادي بيتلعب حركتين عاديين.',
-        'لو جالك دبل، بتلعبه وبعدين بتكمل على الدبل اللي بعده في السلم لحد ٦،٦.',
+        'أول دبل يتلعب عادي — اللي رماه بيلعب ٤ حركات كاملة.',
+        'من تاني دبل في السلسلة، اللاعبين بيكملوا بالتناوب — يعني كل مستوى دبل (٢٢، ٣٣، ٤٤، ٥٥، ٦٦) بيتلعب بالتناوب بين اللاعبين بدل ما واحد ياخدهم كلهم.',
         'كل دبل بيتلعب ٤ حركات.',
-        'لو ما قدرتش تلعب خطوة في السلسلة، دورك بيقف والخصم بيكمل من نفس الخطوة.',
-        'لو الخصم كمان ما قدرش يلعبها، السلسلة بتقف.',
-        'السلم ظاهر فوق اللوح وبيوريك الخطوة اللي بتتلعب دلوقتي.'
+        'لو اللاعب اللي عليه المستوى ماعندوش حركة، الخصم بيكمل من نفس المستوى.',
+        'لو الاتنين ما قدروش يلعبوا المستوى، السلسلة بتقف.',
+        'السلم ظاهر فوق اللوح وبيوريك المستوى اللي بيتلعب دلوقتي ومين اللي بيلعبه.'
       ],
       names: true
     }
@@ -1792,7 +1793,17 @@
 <script>
 if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('sw.js').catch(function () {});
+    var hadController = !!navigator.serviceWorker.controller;
+    var reloaded = false;
+    // أول ما نسخة جديدة تاخد السيطرة، بنعمل تحديث للصفحة تلقائيًا عشان التحديث يظهر على طول
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!hadController || reloaded) return;
+      reloaded = true;
+      location.reload();
+    });
+    navigator.serviceWorker.register('sw.js').then(function (reg) {
+      try { reg.update(); } catch (e) {}
+    }).catch(function () {});
   });
 }
 </script>
