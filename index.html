@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<!-- طاولة v6 — مفيش ضرب: النقطة اللي فيها قِشاط الخصم مقفولة، وسلسلة الدبل بتتبادل بين اللاعبين -->
+<!-- طاولة v7 — الطاولة العادية بالضرب والبار، و٣١/محبوسة/جلبهار من غير ضرب + إخراج واضح + نقل القِشاط أكتر من نقطة في حركة واحدة -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
@@ -199,6 +199,12 @@
     box-shadow:0 0 0 2px var(--gold), 0 0 14px rgba(240,198,117,.55);
     pointer-events:none;
   }
+  .pt.forced::after{
+    content:"";position:absolute;inset:0;border-radius:4px;
+    box-shadow:inset 0 0 0 2px #f0c675, inset 0 0 18px rgba(240,198,117,.45);
+    background:rgba(240,198,117,.08);pointer-events:none;
+    animation:pulseOff 1.2s ease-in-out infinite;
+  }
   .pt.last::before{
     content:"";position:absolute;inset:1px;border-radius:4px;
     background:rgba(255,214,140,.06);
@@ -220,6 +226,7 @@
   .barSide.b{justify-content:flex-start}
   .barSide.w{justify-content:flex-end}
   .barSide.sel{box-shadow:inset 0 0 0 2px var(--gold), inset 0 0 14px rgba(240,198,117,.4)}
+  .barSide.must{box-shadow:inset 0 0 0 2px #f0c675, inset 0 0 16px rgba(240,198,117,.5);animation:pulseOff 1.1s ease-in-out infinite}
   .barSide .chk{width:66%;height:auto;aspect-ratio:1;flex:0 0 auto}
   .barSide .badge{position:static;transform:none;margin:0;font-size:10px;padding:0 3px}
   .barMid{font-size:9px;line-height:1;color:rgba(255,225,180,.4);padding:1px 0}
@@ -233,13 +240,23 @@
     background:linear-gradient(180deg,#3a2210,#1e1007);
     border:1px solid rgba(201,139,75,.35);
     color:#cbb191;font-size:12px;text-align:center;line-height:1.2;
-    box-shadow:inset 0 2px 8px rgba(0,0,0,.65);cursor:pointer;padding:0 10px;
+    box-shadow:inset 0 2px 8px rgba(0,0,0,.65);cursor:pointer;padding:0 8px;overflow:hidden;
   }
   .tray .n{font-size:18px;font-weight:700;color:var(--gold);line-height:1}
+  .tray .who{font-size:11px;opacity:.8;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tray .lbl{
+    font-size:12px;font-weight:700;color:#f0c675;border:1px dashed rgba(240,198,117,.55);
+    border-radius:6px;padding:2px 8px;white-space:nowrap;
+  }
+  .tray.ready{color:#ffe6bb;border-color:rgba(240,198,117,.55)}
+  .tray.ready .lbl{border-style:solid;background:rgba(240,198,117,.14)}
   .tray.dest{
     background:linear-gradient(180deg,#7a4d1e,#3a2210);
     box-shadow:0 0 0 2px var(--gold), 0 0 16px rgba(240,198,117,.45), inset 0 2px 8px rgba(0,0,0,.45);
+    animation:pulseOff 1.1s ease-in-out infinite;
   }
+  .tray.dest .lbl{background:var(--gold);color:#2a1608;border-style:solid;border-color:#f0c675}
+  @keyframes pulseOff{0%,100%{box-shadow:0 0 0 2px var(--gold),0 0 10px rgba(240,198,117,.35),inset 0 2px 8px rgba(0,0,0,.45)}50%{box-shadow:0 0 0 3px #ffe6bb,0 0 22px rgba(240,198,117,.7),inset 0 2px 8px rgba(0,0,0,.35)}}
 
   /* ---------- التحكم ---------- */
   .controls{
@@ -347,8 +364,8 @@
       </div>
     </div>
     <div class="trays">
-      <div class="tray" id="trayB"><span>الكمبيوتر</span><span class="n">0</span></div>
-      <div class="tray" id="trayW"><span>أنت</span><span class="n">0</span></div>
+      <div class="tray" id="trayB" role="button" tabindex="0" aria-label="إخراج قِشاط الكمبيوتر"><span class="who">الكمبيوتر</span><span class="lbl">إخراج</span><span class="n">0</span></div>
+      <div class="tray" id="trayW" role="button" tabindex="0" aria-label="إخراج قِشاطك"><span class="who">أنت</span><span class="lbl">إخراج</span><span class="n">0</span></div>
     </div>
   </div>
 
@@ -407,7 +424,7 @@
     <button class="btn primary wide" id="startBtn">ابدأ</button>
     <button class="btn wide" id="installBtn" hidden>ثبّت اللعبة على الشاشة</button>
     <p class="iosHint" id="installHint" hidden>على الآيفون: اضغط زر المشاركة (□↑) تحت، وبعدين «إضافة إلى الشاشة الرئيسية».</p>
-    <p class="foot">ملف واحد، من غير تحميلات · الإصدار ٦</p>
+    <p class="foot">ملف واحد، من غير تحميلات · الإصدار ٧</p>
   </div>
 </div>
 
@@ -452,7 +469,7 @@
     const p = new Array(24).fill(0);
     p[5] = 5; p[7] = 3; p[12] = 5; p[23] = 2;
     p[18] = -5; p[16] = -3; p[11] = -5; p[0] = -2;
-    return { p, off: { w: 0, b: 0 }, turn: 'w' };
+    return { p, off: { w: 0, b: 0 }, bar: { w: 0, b: 0 }, turn: 'w', hit: true };
   }
 
   // جلبتهار: نفس بداية ٣١/محبوسة — كل لاعب ١٥ على نقطة واحدة في ركنه
@@ -460,14 +477,16 @@
     const p = new Array(24).fill(0);
     p[23] = 15;   // الأبيض: ١٥ على نقطة ٢٤ — الركن الأعلى على اليمين (بداية مساره)
     p[11] = -15;  // الأسود: ١٥ على نقطة ١٢ — الركن الأسفل على الشمال (بداية مساره)
-    return { p, off: { w: 0, b: 0 }, turn: 'w', jal: true };
+    return { p, off: { w: 0, b: 0 }, bar: { w: 0, b: 0 }, turn: 'w', jal: true, hit: false };
   }
 
   function clone(st) {
     const ns = {
       p: st.p.slice(),
       off: { w: st.off.w, b: st.off.b },
-      turn: st.turn
+      bar: { w: st.bar ? st.bar.w : 0, b: st.bar ? st.bar.b : 0 },
+      turn: st.turn,
+      hit: !!st.hit
     };
     if (st.jal) ns.jal = true;
     return ns;
@@ -481,10 +500,15 @@
     const v = st.p[i];
     return player === 'w' ? Math.max(-v, 0) : Math.max(v, 0);
   }
-  // مفيش ضرب: أي نقطة فيها قِشاط واحد أو أكتر للخصم مقفولة
-  function canLand(st, i, player) { return oppCountAt(st, i, player) === 0; }
+  // الطاولة العادية (st.hit): قِشاط واحد للخصم بيتضرب، واتنين أو أكتر بيقفلوا النقطة.
+  // باقي الأوضاع: أي قِشاط للخصم بيقفل النقطة (مفيش ضرب خالص).
+  function canLand(st, i, player) {
+    const opp = oppCountAt(st, i, player);
+    return st.hit ? opp <= 1 : opp === 0;
+  }
 
   function canBearOff(st, player) {
+    if (st.hit && st.bar && st.bar[player] > 0) return false;   // عندك قِشاط في البار
     const pos = posMap(routeFor(st, player));
     for (let i = 0; i < 24; i++) {
       if (countAt(st, i, player) > 0 && pos[i] < 18) return false;   // آخر ٦ خطوات في المسار = البيت
@@ -501,6 +525,15 @@
     };
     const route = routeFor(st, player);
     const pos = posMap(route);
+
+    // أي قِشاط في البار لازم يدخل الأول، ومفيش أي حركة تانية قبله
+    if (st.hit && st.bar && st.bar[player] > 0) {
+      for (const die of vals) {
+        const to = entryIndex(player, die);
+        if (canLand(st, to, player)) add({ from: 'bar', to, die });
+      }
+      return out;
+    }
 
     const bear = canBearOff(st, player);
 
@@ -529,18 +562,26 @@
   function applyMove(st, player, mv) {
     const ns = clone(st);
     const sign = player === 'w' ? 1 : -1;
-    ns.p[mv.from] -= sign;
+    const opp = other(player);
+    if (!ns.bar) ns.bar = { w: 0, b: 0 };
+
+    if (mv.from === 'bar') ns.bar[player] = Math.max(0, ns.bar[player] - 1);
+    else ns.p[mv.from] -= sign;
 
     if (mv.to === 'off') {
       ns.off[player] += 1;
     } else {
-      ns.p[mv.to] += sign;                 // مفيش ضرب: النقطة مقفولة لو فيها قِشاط للخصم
+      if (st.hit && oppCountAt(ns, mv.to, player) === 1) {   // ضرب: القِشاط الوحيد بيروح البار
+        ns.p[mv.to] = 0;
+        ns.bar[opp] += 1;
+      }
+      ns.p[mv.to] += sign;
     }
     return ns;
   }
 
   function boardKey(st) {
-    return st.p.join(',') + '|' + st.off.w + ',' + st.off.b;
+    return st.p.join(',') + '|' + st.off.w + ',' + st.off.b + '|' + (st.bar ? st.bar.w : 0) + ',' + (st.bar ? st.bar.b : 0);
   }
 
   /* ================= ٣١ و محبوسة ================= */
@@ -550,7 +591,23 @@
     for (let i = 0; i < 24; i++) pts.push({ w: 0, b: 0, lock: null });
     pts[23].w = 15;   // الأبيض: ١٥ مركوّمين على نقطة ٢٤ — الركن الأعلى على اليمين
     pts[0].b = 15;    // الأسود: ١٥ على نقطة ١ — الركن الأسفل على اليمين (اتجاه معاكس)
-    return { pts, off: { w: 0, b: 0 }, turn: 'w', variant: variant || '31' };
+    const v = variant || '31';
+    // ٣١: القِشاط الأول بس هو اللي بيتحرك لحد ما يدخل البيت
+    return { pts, off: { w: 0, b: 0 }, turn: 'w', variant: v, force31: v === '31', f31: false };
+  }
+
+  // القِشاط الأول (الأبعد في المشوار) — وأول واحد مش محبوس
+  function leadingIdx(st, player) {
+    if (player === 'w') {
+      for (let i = 0; i < 24; i++) if (st.pts[i].w > 0 && st.pts[i].lock !== 'w') return i;
+    } else {
+      for (let i = 23; i >= 0; i--) if (st.pts[i].b > 0 && st.pts[i].lock !== 'b') return i;
+    }
+    return -1;
+  }
+  function inHomeIdx(i, player) {
+    const [lo, hi] = homeRange(player);
+    return i >= lo && i <= hi;
   }
 
   function cloneRace(st) {
@@ -559,7 +616,10 @@
       const p = st.pts[i];
       pts[i] = { w: p.w, b: p.b, lock: p.lock };
     }
-    return { pts, off: { w: st.off.w, b: st.off.b }, turn: st.turn, variant: st.variant };
+    const ns = { pts, off: { w: st.off.w, b: st.off.b }, turn: st.turn, variant: st.variant };
+    if (st.force31) ns.force31 = true;
+    if (st.f31) ns.f31 = true;
+    return ns;
   }
 
   function rCanLand(st, i, c) {
@@ -590,10 +650,18 @@
     const bear = rCanBearOff(st, player);
     const [lo, hi] = homeRange(player);
 
+    // ٣١: القِشاط الأول بس هو اللي بيتحرك لحد ما يدخل البيت
+    let only = -1;
+    if (st.force31 && !st.f31) {
+      const lead = leadingIdx(st, player);
+      if (lead >= 0 && !inHomeIdx(lead, player)) only = lead;
+    }
+
     for (let i = 0; i < 24; i++) {
       const cnt = st.pts[i][player];
       if (cnt === 0) continue;
       if (st.pts[i].lock === player) continue;      // محبوس ما بيتحركش
+      if (only >= 0 && i !== only) continue;        // مش دور أي قِشاط تاني
       for (const die of vals) {
         const to = i + dirOf(player) * die;
         if (to < 0 || to > 23) {
@@ -632,6 +700,10 @@
         pt.lock = opp;                                               // حبس
       }
       pt[player] += 1;
+    }
+    if (ns.force31 && !ns.f31) {
+      const lead = leadingIdx(ns, player);
+      if (lead >= 0 && inHomeIdx(lead, player)) ns.f31 = true;   // القِشاط الأول دخل → اللعب عادي
     }
     return ns;
   }
@@ -757,7 +829,7 @@
 
   function pip(st, player) {
     const pos = posMap(routeFor(st, player));
-    let n = 0;
+    let n = (st.bar && st.bar[player] ? st.bar[player] * 25 : 0);
     for (let i = 0; i < 24; i++) {
       const c = countAt(st, i, player);
       if (c) n += c * (24 - pos[i]);        // الخطوات الباقية للخروج
@@ -785,13 +857,22 @@
         if (inMyHome) s += 5;
         if (opPos[i] <= 5) s += 2;        // نقطة قريبة من مدخل الخصم
       } else if (mine === 1) {
-        // مفيش ضرب، فالقِشاط الوحيد مش خطر — بل قافل نقطة
-        s += 1.5;
-        if (inMyHome) s += 2;
+        if (st.hit) {
+          s -= 3;                          // قِشاط لوحده = بيتضرب
+          if (inMyHome) s += 1;
+          if (opPos[i] <= 6) s -= 2;       // وقريب من قِشاط الخصم = خطر أكبر
+        } else {
+          s += 1.5;                        // مفيش ضرب — القِشاط الوحيد قافل نقطة
+          if (inMyHome) s += 2;
+        }
       }
       if (theirs >= 2) s -= 1;
     }
 
+    if (st.hit) {
+      s += ((st.bar && st.bar[opp]) || 0) * 14;    // قِشاط الخصم في البار
+      s -= ((st.bar && st.bar[me]) || 0) * 16;     // قِشاطي في البار
+    }
     if (canBearOff(st, me)) s += 10;
     return s;
   }
@@ -1059,6 +1140,7 @@
   /* ---------------- الرسم ---------------- */
 
   let destSet = new Set();
+  let forcedIdx = -1;
   let metrics = { pw: 46, ph: 150, ok: false };
 
   function sizeBoard() {
@@ -1159,27 +1241,71 @@
       pt.appendChild(stack);
 
       if (state.selected === idx) pt.classList.add('sel');
+      if (forcedIdx === idx) pt.classList.add('forced');
       if (destSet.has(idx)) pt.classList.add('dest');
       if (state.lastMove && (state.lastMove.mv.from === idx || state.lastMove.mv.to === idx)) pt.classList.add('last');
       q.appendChild(pt);
     }
   }
 
-  // مفيش بار في اللعبة — الشريط الأوسط بيتقفل في كل الأوضاع
+  // البار بيظهر في الطاولة العادية بس (اللي فيها ضرب)، وبيتقفل في ٣١/محبوسة/جلبهار
   function renderBar() {
     const inner = document.querySelector('.boardInner');
-    if (inner) inner.classList.add('noBar');
+    const show = !isRace() && state.variant !== 'jalbhar';
+    if (inner) inner.classList.toggle('noBar', !show);
+    if (!show) return;
+    [['w', 'barW'], ['b', 'barB']].forEach(([p, id]) => {
+      const el = $(id);
+      if (!el) return;
+      el.innerHTML = '';
+      const n = (state.board.bar && state.board.bar[p]) || 0;
+      const myTurn = state.board.turn === p && state.phase === 'move' && !state.winner;
+      el.classList.toggle('must', n > 0 && myTurn && isHuman(p));
+      el.classList.toggle('sel', state.selected === 'bar' && myTurn);
+      for (let k = 0; k < n; k++) {
+        const c = document.createElement('div');
+        c.className = 'chk ' + p;
+        el.appendChild(c);
+      }
+      if (n > 5) {
+        const b = document.createElement('div');
+        b.className = 'badge';
+        b.textContent = String(n);
+        el.appendChild(b);
+      }
+    });
+  }
+
+  // في ٣١: القِشاط الأول لازم يتحرك لوحده لحد ما يدخل البيت (آخر ربع في ناحية الخصم)
+  function forcedIndex() {
+    if (state.variant !== '31' || state.phase !== 'move' || state.winner || !state.board.pts) return -1;
+    if (state.board.f31) return -1;
+    const b = state.board, turn = b.turn;
+    let lead = -1;
+    if (turn === 'w') { for (let i = 0; i < 24; i++) if (b.pts[i].w > 0 && b.pts[i].lock !== 'w') { lead = i; break; } }
+    else { for (let i = 23; i >= 0; i--) if (b.pts[i].b > 0 && b.pts[i].lock !== 'b') { lead = i; break; } }
+    if (lead < 0) return -1;
+    const lo = turn === 'w' ? 0 : 18, hi = turn === 'w' ? 5 : 23;
+    return (lead >= lo && lead <= hi) ? -1 : lead;
+  }
+
+  function canBearOffFor(p) {
+    return isRace() ? L.rCanBearOff(state.board, p) : L.canBearOff(state.board, p);
   }
 
   function renderTrays() {
     const tw = $('trayW'), tb = $('trayB');
-    tw.querySelector('.n').textContent = String(offCount('w'));
-    tb.querySelector('.n').textContent = String(offCount('b'));
-    tw.querySelector('span').textContent = nameOf('w');
-    tb.querySelector('span').textContent = nameOf('b');
-    const moves = currentMoves();
-    const canOff = state.selected !== null && moves.some((m) => m.from === state.selected && m.to === 'off');
-    tw.classList.toggle('dest', canOff);
+    const turn = state.board.turn;
+    const live = state.phase === 'move' && !state.winner && !state.busy;
+    const opts = (live && state.selected !== null) ? moveOptions(state.selected) : null;
+    const canOff = !!(opts && opts.get('off'));
+    [[tw, 'w'], [tb, 'b']].forEach(([el, p]) => {
+      el.querySelector('.who').textContent = nameOf(p);
+      el.querySelector('.n').textContent = String(offCount(p));
+      const mine = live && p === turn;
+      el.classList.toggle('ready', mine && canBearOffFor(p));
+      el.classList.toggle('dest', mine && canOff);
+    });
   }
 
   function dieEl(v, used, empty) {
@@ -1246,7 +1372,17 @@
       if (!state.started) hint = 'اختار طريقة اللعب وابدأ';
       else if (state.phase === 'opening') hint = 'الأعلى بيبدأ، وبيلعب الزهرين';
       else if (state.busy) hint = 'استنى شوية…';
-      else if (state.phase === 'move') hint = state.selected !== null ? 'اختار مكان النقل' : 'اضغط على شيكر تشوف حركاته';
+      else if (state.phase === 'move') {
+        const turn = state.board.turn;
+        const onBar = !!(state.board.bar && state.board.bar[turn] > 0);
+        const opts = state.selected !== null ? moveOptions(state.selected) : null;
+        if (opts && opts.get('off')) hint = 'اضغط على «إخراج» تحت اللوح — أو اضغط القِشاط تاني';
+        else if (forcedIdx >= 0) hint = 'لازم تحرّك القِشاط الأول لحد ما يدخل عند الخصم';
+        else if (onBar) hint = state.selected === 'bar' ? 'اختار نقطة تدخّل عليها القِشاط' : 'لازم تدخّل القِشاط اللي في البار الأول — اضغط على البار';
+        else if (state.selected !== null) hint = 'اختار مكان النقل';
+        else if (canBearOffFor(turn)) hint = 'الـ١٥ في بيتك — اضغط على قِشاط تشوف حركاته وخروجه';
+        else hint = 'اضغط على شيكر تشوف حركاته';
+      }
       else if (state.phase === 'roll') hint = 'اضغط ارمي الزهر';
       else hint = '';
     }
@@ -1256,10 +1392,12 @@
   function render() {
     sizeBoard();
     measureBoard();
+    forcedIdx = forcedIndex();
     destSet = new Set();
     if (state.selected !== null && state.phase === 'move') {
-      currentMoves().forEach((m) => {
-        if (m.from === state.selected && m.to !== 'off') destSet.add(m.to);
+      // كل النقط اللي القِشاط المختار يقدر يوصلها بالزهر الباقي (مش خطوة واحدة بس)
+      moveOptions(state.selected).forEach((path, key) => {
+        if (key !== 'off') destSet.add(Number(key));
       });
     }
     renderQuad('rowA', ROW_A, 'top');
@@ -1284,10 +1422,71 @@
   function autoSelect() {
     const moves = currentMoves();
     if (!moves.length) return;
+    const forced = forcedIndex();
+    if (forced >= 0) { state.selected = forced; return; }
     const froms = {};
     moves.forEach((m) => { froms[m.from] = true; });
     const keys = Object.keys(froms);
-    if (keys.length === 1) state.selected = Number(keys[0]);
+    if (keys.length === 1) state.selected = keys[0] === 'bar' ? 'bar' : Number(keys[0]);
+  }
+
+  /* كل الوجهات الممكنة من نقطة معيّنة باستخدام الزهر الباقي.
+     المفتاح: رقم النقطة أو 'off'، والقيمة: مسار الحركات اللي بيوصّلها.
+     بنمشي بالزهر واحدة واحدة (أو ٣+٥ = ٨) والطريق كله لازم يكون قانوني،
+     وبنحافظ على قاعدة إنك تلعب أكبر عدد زهر ممكن. */
+  function moveOptions(from) {
+    const out = new Map();
+    if (state.phase !== 'move' || state.winner) return out;
+    const player = state.board.turn;
+    const dice = state.dice;
+    const remain0 = state.remain.slice();
+    if (!dice.length || !remain0.length) return out;
+    const rules = isRace() ? L.RACE_RULES : undefined;
+    const legal = (st, vals) => isRace() ? L.rLegalMoves(st, player, vals) : L.legalMoves(st, player, vals);
+    const apply = (st, mv) => isRace() ? L.rApplyMove(st, player, mv) : L.applyMove(st, player, mv);
+    const memo = new Map();
+    const bestAt = (st, remain) => L.maxMoves(st, player, dice, remain, memo, rules);
+    const bestAll = bestAt(state.board, remain0);
+    if (!bestAll) return out;
+
+    const walk = (st, remain, path) => {
+      const dest = path[path.length - 1].to;
+      const key = dest === 'off' ? 'off' : String(dest);
+      const prev = out.get(key);
+      if (!prev || path.length < prev.length) out.set(key, path.slice());
+      if (dest === 'off' || !remain.length) return;
+      const curBest = bestAt(st, remain);
+      if (!curBest) return;
+      const seenVals = {};
+      for (const di of remain) {
+        const v = dice[di];
+        if (seenVals[v]) continue;
+        seenVals[v] = true;
+        const mv = legal(st, [v]).find((m) => m.from === dest);
+        if (!mv) continue;
+        const ns = apply(st, mv);
+        const nr = remain.filter((x) => x !== di);
+        if (1 + bestAt(ns, nr) !== curBest) continue;   // لازم تفضل بتلعب أكبر عدد زهر
+        walk(ns, nr, path.concat([mv]));
+      }
+    };
+
+    L.firstMoves(state.board, player, dice, remain0, rules)
+      .filter((m) => m.from === from)
+      .forEach((mv) => {
+        const di = remain0.find((i) => dice[i] === mv.die);
+        const nr = remain0.filter((x) => x !== di);
+        walk(apply(state.board, mv), nr, [mv]);
+      });
+    return out;
+  }
+
+  function runPath(path) {
+    const player = state.board.turn;
+    for (const mv of path) {
+      if (playMove(mv, player)) return;
+    }
+    humanAfterMove();
   }
 
   function playMove(mv, player) {
@@ -1533,29 +1732,47 @@
     if (state.busy || state.winner || state.phase !== 'move') return;
     const turn = state.board.turn;
     if (!isHuman(turn)) return;
-    const moves = currentMoves();
+
+    const forced = forcedIndex();
+    // ٣١: ممنوع تختار قِشاط تاني غير الأول (لكن وجهاته مسموحة عادي)
+    if (forced >= 0 && state.selected !== forced && idx !== forced) return;
+
     if (state.selected !== null) {
-      const mv = moves.find((m) => m.from === state.selected && m.to === idx);
-      if (mv) {
-        if (playMove(mv, turn)) return;
-        humanAfterMove();
-        return;
-      }
+      const opts = moveOptions(state.selected);
+      // ضغط تاني على نفس القِشاط = إخراج (لو ممكن)
+      if (idx === state.selected && opts.get('off')) { runPath(opts.get('off')); return; }
+      const path = opts.get(String(idx));
+      if (path) { runPath(path); return; }
     }
+    const moves = currentMoves();
     if (moves.some((m) => m.from === idx)) { state.selected = idx; render(); return; }
     state.selected = null;
     render();
   }
 
-  function onTrayClick() {
+  function onBarClick(player) {
     if (state.busy || state.winner || state.phase !== 'move') return;
     const turn = state.board.turn;
-    if (!isHuman(turn) || state.selected === null) return;
-    const mv = currentMoves().find((m) => m.from === state.selected && m.to === 'off');
-    if (mv) {
-      if (playMove(mv, turn)) return;
-      humanAfterMove();
+    if (!isHuman(turn) || player !== turn) return;
+    if (!(state.board.bar && state.board.bar[player] > 0)) return;
+    state.selected = 'bar';
+    render();
+  }
+
+  function onTrayClick(player) {
+    if (state.busy || state.winner || state.phase !== 'move') return;
+    const turn = state.board.turn;
+    if (!isHuman(turn)) return;
+    if (player && player !== turn) return;
+    if (state.selected === null) {
+      const froms = [];
+      currentMoves().forEach((m) => { if (m.to === 'off' && froms.indexOf(m.from) < 0) froms.push(m.from); });
+      if (froms.length !== 1) { render(); return; }
+      state.selected = froms[0];
     }
+    const path = moveOptions(state.selected).get('off');
+    if (path) runPath(path);
+    else render();
   }
 
   /* ---------------- الإعدادات والقواعد ---------------- */
@@ -1563,32 +1780,43 @@
   const RULES_TEXT = {
     standard: {
       title: 'قواعد الطاولة العادية',
+      sub: 'الباكجامون الأصلية — فيها ضرب وبار',
       items: [
-        '٢٤ نقطة، و١٥ شيكر لكل لاعب.',
+        '٢٤ نقطة، و١٥ شيكر لكل لاعب — دي الباكجامون الأصلية: فيها ضرب وبار.',
         'أنت الشيكرات الفاتحة: بتتحرك من نقطة ٢٤ ناحية ١، وبتخرج من أول ٦ نقط (بيتك).',
         'الكمبيوتر الشيكرات الغامقة: بيتحرك في العكس وبيخرج من آخر ٦ نقط.',
         'الزهر المزدوج (زي ٤،٤) بيتلعب ٤ مرات.',
-        'مفيش ضرب — النقطة اللي فيها قِشاط الخصم مقفولة.',
-        'أي نقطة فيها قِشاط واحد للخصم أو أكتر ممنوع الوقوف عليها، ومفيش بار ومفيش إرسال لبره.',
+        'لو نزلت على نقطة فيها قِشاط واحد للخصم، بتضربه: القِشاط بيروح البار، وصاحبه لازم يدخّله تاني بالزهر قبل أي حركة تانية.',
+        'نقطة فيها قِشاطين أو أكتر للخصم مقفولة — ممنوع تنزل عليها.',
+        'الدخول من البار: زهر ١ بيرجّع القِشاط لأقرب نقطة عندك (٢٤ بالنسبة لك)، وزهر ٦ لأبعدها (١٩). ولو النقطتين مقفولين، الدور بيقف.',
+        'ما ينفعش تخرج وانت عندك قِشاط في البار.',
         'ما ينفعش تخرج إلا لما الـ١٥ كلهم يبقوا في بيتك.',
+        'الإخراج: لما الـ١٥ كلهم يبقوا في بيتك، اضغط على القِشاط وبعدين على مربّع «إخراج» تحت اللوح — أو اضغط القِشاط مرتين، أو اسحبه بره اللوح.',
+        'تقدر تحرّك القِشاط أكتر من نقطة في حركة واحدة لو الزهر يسمح: اضغط القِشاط وبعدين النقطة البعيدة.',
         'أول واحد يخرج الـ١٥ كلهم يكسب.'
       ]
     },
     '31': {
       title: 'قواعد ٣١',
+      sub: 'مفيش ضرب — والقِشاط الأول يمشي لوحده',
       items: [
         'نفس اللوح: ٢٤ نقطة و١٥ شيكر لكل لاعب.',
         'كل لاعب بيبدأ بـ١٥ شيكر مركوّمين على نقطة واحدة في ركنه: أنت على نقطة ٢٤ (الركن الأعلى على اليمين) والكمبيوتر على نقطة ١ (الركن الأسفل على اليمين).'
         ,'المشوار ٢٤ خطوة لكل شيكر، والاتنين بيتحركوا في اتجاهين متعاكسين.',
         'مفيش ضرب — النقطة اللي فيها قِشاط الخصم مقفولة.',
         'قِشاط واحد للخصم على النقطة كفاية يقفلها — مفيش نزول عليها، ومفيش بار خالص.',
+        'قِشاطك الأول (الأبعد في المشوار) هو الوحيد اللي بيتحرك لحد ما يدخل البيت — مفيش قِشاط تاني بينزل قبله.',
+        'أول ما القِشاط الأول يدخل بيتك، اللعب يرجع عادي لكل القِشاط.',
         'بتلف بالشيكرات حوالين اللوح لحد بيتك (٦ نقط) وبعدين تخرج.',
+        'الإخراج: لما الـ١٥ كلهم يبقوا في بيتك، اضغط على القِشاط وبعدين على مربّع «إخراج» تحت اللوح — أو اضغط القِشاط مرتين، أو اسحبه بره اللوح.',
+        'تقدر تحرّك القِشاط أكتر من نقطة في حركة واحدة لو الزهر يسمح: اضغط القِشاط وبعدين النقطة البعيدة.',
         'اللي يخرج الـ١٥ الأول يكسب الجولة وياخد نقطة.',
         'الماتش لـ٣١ نقطة، والنتيجة ظاهرة فوق اللوح.'
       ]
     },
     mahbusa: {
       title: 'قواعد المحبوسة',
+      sub: 'مفيش ضرب — النقطة مقفولة، وفيه حبس',
       items: [
         'نفس لوح وقواعد ٣١ بالظبط، وزيادة عليها الحبس.',
         'مفيش ضرب — النقطة اللي فيها قِشاط الخصم مقفولة.',
@@ -1597,11 +1825,14 @@
         'الحبس بيتفك أول ما آخر شيكر حابس يمشي من النقطة.',
         'ما ينفعش تحبس نقطة فيها أكتر من شيكر واحد للخصم.',
         'لو صاحب الشيكر المحبوس ماعندوش أي حركة تانية في دوره، الحبس بيتفك لوحده عشان اللعبة ما تقفش.',
-        'الشيكر المحبوس ما بيمنعش خروج باقي الشيكرات من البيت.'
+        'الشيكر المحبوس ما بيمنعش خروج باقي الشيكرات من البيت.',
+        'الإخراج: لما الـ١٥ كلهم يبقوا في بيتك، اضغط على القِشاط وبعدين على مربّع «إخراج» تحت اللوح — أو اضغط القِشاط مرتين، أو اسحبه بره اللوح.',
+        'تقدر تحرّك القِشاط أكتر من نقطة في حركة واحدة لو الزهر يسمح: اضغط القِشاط وبعدين النقطة البعيدة.',
       ]
     },
     jalbhar: {
       title: 'قواعد جلبتهار',
+      sub: 'مفيش ضرب — وفيه سلسلة الدبل',
       items: [
         'زي ٣١: كل لاعب بيبدأ بـ١٥ شيكر مركوّمين على نقطة واحدة في ركنه — أنت على نقطة ٢٤ (الركن الأعلى على اليمين) والكمبيوتر على نقطة ١٢ (الركن الأسفل على الشمال)، يعني الركنين المتقابلين بالقطر.'
         ,'كل لاعب بيلف حوالين اللوح في مسار U كامل: أنت من ٢٤ على الصف العلوي لحد ١٣، تنزل على ١٢، وتكمل على الصف السفلي لحد ١ — ودي بيتك (١..٦) وبتخرج من الركن الأسفل على اليمين.'
@@ -1609,6 +1840,8 @@
         ,'المشوار واحد للاتنين: ٢٤ نقطة لكل شيكر، فاللعبة متعادلة.'
         ,'مفيش ضرب — النقطة اللي فيها قِشاط الخصم مقفولة، ومفيش بار خالص.'
         ,'الخروج من البيت بعد ما الـ١٥ كلهم يوصلوه.',
+        'الإخراج: لما الـ١٥ كلهم يبقوا في بيتك، اضغط على القِشاط وبعدين على مربّع «إخراج» تحت اللوح — أو اضغط القِشاط مرتين، أو اسحبه بره اللوح.',
+        'تقدر تحرّك القِشاط أكتر من نقطة في حركة واحدة لو الزهر يسمح: اضغط القِشاط وبعدين النقطة البعيدة.',
         'الزهر العادي بيتلعب حركتين عاديين.',
         'أول دبل يتلعب عادي — اللي رماه بيلعب ٤ حركات كاملة.',
         'من تاني دبل في السلسلة، اللاعبين بيكملوا بالتناوب — يعني كل مستوى دبل (٢٢، ٣٣، ٤٤، ٥٥، ٦٦) بيتلعب بالتناوب بين اللاعبين بدل ما واحد ياخدهم كلهم.',
@@ -1689,8 +1922,11 @@
       if (!b) return;
       [...$('variants').querySelectorAll('button')].forEach((x) => x.classList.toggle('on', x === b));
       settings.variant = b.dataset.v;
-      $('vHint').textContent = RULES_TEXT[b.dataset.v].title;
+      const r = RULES_TEXT[b.dataset.v];
+      $('vHint').textContent = r.sub ? r.title + ' — ' + r.sub : r.title;
     });
+
+    $('vHint').textContent = RULES_TEXT[settings.variant].title + ' — ' + RULES_TEXT[settings.variant].sub;
 
     $('startBtn').addEventListener('click', () => {
       $('startScreen').classList.remove('show');
@@ -1708,11 +1944,66 @@
     });
     $('rollBtn').addEventListener('click', humanRoll);
 
-    document.querySelector('.boardInner').addEventListener('click', (e) => {
+    const inner = document.querySelector('.boardInner');
+    inner.addEventListener('click', (e) => {
+      if (suppressClick) { suppressClick = false; return; }
       const pt = e.target.closest('.pt');
       if (pt) { onPointClick(Number(pt.dataset.idx)); return; }
+      const bs = e.target.closest('.barSide');
+      if (bs) { onBarClick(bs.id === 'barW' ? 'w' : 'b'); return; }
     });
-    $('trayW').addEventListener('click', onTrayClick);
+    $('trayW').addEventListener('click', () => onTrayClick('w'));
+    $('trayB').addEventListener('click', () => onTrayClick('b'));
+
+    /* ---------- السحب: اسحب القِشاط على النقطة أو بره اللوح ---------- */
+    let dragFrom = null, dragMoved = false, suppressClick = false;
+    inner.addEventListener('pointerdown', (e) => {
+      const pt = e.target.closest('.pt');
+      if (!pt) return;
+      if (state.busy || state.winner || state.phase !== 'move') return;
+      const idx = Number(pt.dataset.idx);
+      const turn = state.board.turn;
+      if (!isHuman(turn)) return;
+      if (viewPoint(idx)[turn] <= 0) return;
+      dragFrom = { idx, x: e.clientX, y: e.clientY };
+      dragMoved = false;
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!dragFrom) return;
+      if (Math.abs(e.clientX - dragFrom.x) + Math.abs(e.clientY - dragFrom.y) > 12) dragMoved = true;
+    });
+    window.addEventListener('pointerup', (e) => {
+      if (!dragFrom) return;
+      const d = dragFrom;
+      dragFrom = null;
+      if (!dragMoved) return;
+      suppressClick = true;
+      setTimeout(() => { suppressClick = false; }, 400);
+      if (state.busy || state.winner || state.phase !== 'move') return;
+      state.selected = d.idx;
+      const opts = moveOptions(d.idx);
+      const el = document.elementFromPoint(e.clientX, e.clientY);
+      const trayEl = el && el.closest ? el.closest('.tray') : null;
+      const ptEl = el && el.closest ? el.closest('.pt') : null;
+      const boardEl = document.querySelector('.board');
+      const overBoard = !!(boardEl && el && boardEl.contains(el));
+      if (trayEl) {
+        const off = opts.get('off');
+        if (off) { runPath(off); return; }
+        render(); return;
+      }
+      if (ptEl) {
+        const path = opts.get(String(Number(ptEl.dataset.idx)));
+        if (path) { runPath(path); return; }
+        render(); return;                       // نقطة مش قانونية → مفيش حاجة
+      }
+      // سحب بره اللوح خالص = إخراج
+      if (!overBoard) {
+        const off = opts.get('off');
+        if (off) { runPath(off); return; }
+      }
+      render();
+    });
 
     /* ---------- تثبيت التطبيق ---------- */
     let deferredPrompt = null;
@@ -1770,6 +2061,10 @@
       },
       loadBoard(board) {
         state.gen++;
+        // القواعد بتتحدد حسب الوضع: العادية فيها ضرب وبار، جلبتهار من غيرهم
+        board.hit = state.variant === 'standard';
+        if (state.variant === 'standard' && !board.bar) board.bar = { w: 0, b: 0 };
+        if (state.variant === '31') board.force31 = true;
         state.board = board;
         state.dice = [];
         state.remain = [];
