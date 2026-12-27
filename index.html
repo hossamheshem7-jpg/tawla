@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<!-- طاولة v7 — الطاولة العادية بالضرب والبار، و٣١/محبوسة/جلبهار من غير ضرب + إخراج واضح + نقل القِشاط أكتر من نقطة في حركة واحدة -->
+<!-- طاولة — الإصدار ٨ — الطاولة العادية بالضرب والبار، و٣١/محبوسة/جلبهار من غير ضرب + إخراج واضح + نقل القِشاط أكتر من نقطة في حركة واحدة + الزهر بيتلعب للآخر (كل القِشاط وكل ترتيب الزهر) -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
@@ -429,7 +429,7 @@
     <button class="btn primary wide" id="startBtn">ابدأ</button>
     <button class="btn wide" id="installBtn" hidden>ثبّت اللعبة على الشاشة</button>
     <p class="iosHint" id="installHint" hidden>على الآيفون: اضغط زر المشاركة (□↑) تحت، وبعدين «إضافة إلى الشاشة الرئيسية».</p>
-    <p class="foot">ملف واحد، من غير تحميلات · الإصدار ٧</p>
+    <p class="foot">ملف واحد، من غير تحميلات · الإصدار ٨</p>
   </div>
 </div>
 
@@ -795,6 +795,16 @@
     return results;
   }
 
+  /* أكبر عدد زهر ممكن يتلعب في الدور ده — بكل القِشاط وبكل ترتيب للزهر.
+     maxMoves بيلف على كل زهرة متبقية (بالترتيبين لو الزهر مختلف)، وكل حركة قانونية
+     من كل نقطة، وبيرجع أطول سلسلة. صفر معناها مفيش أي حركة خالص. */
+  function maxPlayCount(st, player, dice, remain, R) {
+    if (!remain || !remain.length) return 0;
+    return maxMoves(st, player, dice, remain, new Map(), R);
+  }
+
+  /* أول حركة مسموحة في الدور: الحركات اللي بتوصل لأكبر عدد زهر ممكن بس.
+     يعني ممنوع توقف بعد زهرة واحدة طول ما فيه أي تركيبة على اللوح بتلعب الاتنين. */
   function firstMoves(st, player, dice, remain, R) {
     R = R || STD_RULES;
     const memo = new Map();
@@ -1045,7 +1055,7 @@
   const api = {
     W, B, other, dirOf, homeRange, entryIndex, routeFor, posMap, STD_ROUTE_W, STD_ROUTE_B, JAL_ROUTE_B,
     newBoard, clone, countAt, oppCountAt, canLand, canBearOff,
-    legalMoves, applyMove, maxMoves, bestSequences, firstMoves, boardKey,
+    legalMoves, applyMove, maxMoves, maxPlayCount, bestSequences, firstMoves, boardKey,
     pip, evaluate, threat, aiChoose,
     newJalbharBoard, newRaceBoard, cloneRace, rLegalMoves, rApplyMove, rCanBearOff, rCanLand, rFreeStuck,
     rPip, rEvaluate, rThreat, rAiChoose, RACE_RULES, rBoardKey,
@@ -1440,6 +1450,14 @@
     return legalOf(state.board, state.board.turn, state.dice, state.remain);
   }
 
+  /* الدور بيخلص بس لما مفيش أي حركة ممكنة بالزهر الباقي — لا زهرة واحدة كمان.
+     بنسأل البحث الكامل (كل القِشاط وكل ترتيب للزهر) مش حركة واحدة بس. */
+  function canStillPlay(player) {
+    if (state.winner || !state.remain.length) return false;
+    const rules = isRace() ? L.RACE_RULES : undefined;
+    return L.maxPlayCount(state.board, player, state.dice, state.remain, rules) > 0;
+  }
+
   function autoSelect() {
     const moves = currentMoves();
     if (!moves.length) return;
@@ -1630,7 +1648,7 @@
       if (f.freed) { state.board = f.state; state.msg = 'الحبس اتفك — مفيش حركة تانية'; }
     }
     const moves = legalOf(state.board, player, state.dice, state.remain);
-    if (!moves.length) {
+    if (!moves.length && !canStillPlay(player)) {
       state.msg = state.msg || 'مفيش حركة — الدور بيعدي';
       render();
       later(stepOver, 900);
@@ -1642,8 +1660,10 @@
 
   function humanAfterMove() {
     if (state.winner) return;
-    const moves = legalOf(state.board, 'w', state.dice, state.remain);
-    if (state.remain.length && moves.length) {
+    // الدور لصاحب اللعب الفعلي — مش للأبيض على طول — وإلا الخصم في وضع اللاعبين
+    // كان دوره بيخلص بعد زهر واحد وأساسًا ليه حركة بالزهر التاني.
+    const mover = state.board.turn;
+    if (canStillPlay(mover)) {
       autoSelect();
       render();
       return;

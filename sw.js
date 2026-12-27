@@ -1,78 +1,67 @@
-/* طاولة — service worker v6
-   التغيير المهم: الصفحة بتتجاب من الشبكة الأول (عشان أي تحديث يظهر على طول)،
-   والكاش بيبقى للاستخدام من غير إنترنت. والتحميل وقت التثبيت بيتخطى كاش المتصفح. */
-const VERSION = 'tawla-v6';
-const ASSETS = [
-  './',
-  './index.html',
-  './manifest.webmanifest',
-  './icon-192.png',
-  './icon-512.png',
-  './icon-maskable-192.png',
-  './icon-maskable-512.png'
-];
+/* طاولة — الإصدار ٨
+   كاش جديد كل إصدار: الاسم هنا لازم يتغيّر مع كل نسخة عشان مفيش كاش قديم يفضل شغال. */
+const CACHE = 'tawla-v8-2026-12-26';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png'];
 
-self.addEventListener('install', (e) => {
-  e.waitUntil((async () => {
-    const c = await caches.open(VERSION);
-    for (const a of ASSETS) {
-      try {
-        const res = await fetch(new Request(a, { cache: 'reload' }));
-        if (res && res.ok) await c.put(a, res);
-      } catch (err) {}
-    }
+self.addEventListener('install', function (e) {
+  e.waitUntil((async function () {
+    const c = await caches.open(CACHE);
+    // كل ملف لوحده: لو واحد مش موجود (زي الأيقونة) التثبيت ما يفشلش
+    await Promise.all(SHELL.map(function (u) {
+      return c.add(new Request(u, { cache: 'reload' })).catch(function () {});
+    }));
     await self.skipWaiting();
   })());
 });
 
-self.addEventListener('activate', (e) => {
-  e.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+self.addEventListener('activate', function (e) {
+  e.waitUntil((async function () {
+    const keys = await caches.keys();
+    await Promise.all(keys.map(function (k) {
+      return k === CACHE ? null : caches.delete(k);
+    }));
+    await self.clients.claim();
+  })());
 });
 
-self.addEventListener('fetch', (e) => {
+self.addEventListener('fetch', function (e) {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== location.origin) return;
+  if (url.origin !== self.location.origin) return;
 
-  const isDoc = req.mode === 'navigate' || (req.headers.get('accept') || '').indexOf('text/html') >= 0;
-
-  e.respondWith((async () => {
-    const cache = await caches.open(VERSION);
-
-    // الصفحة نفسها: الشبكة الأول، والكاش لو مفيش نت
-    if (isDoc) {
+  // صفحات: من الشبكة الأول (عشان التحديث يبان على طول)، والكاش لو مفيش نت
+  if (req.mode === 'navigate' || (req.headers.get('accept') || '').indexOf('text/html') >= 0) {
+    e.respondWith((async function () {
       try {
-        const res = await fetch(new Request(req.url, { cache: 'reload', credentials: 'same-origin' }));
-        if (res && res.ok) { cache.put(req, res.clone()); return res; }
-        return res;
+        const fresh = await fetch(req);
+        const c = await caches.open(CACHE);
+        c.put('./index.html', fresh.clone()).catch(function () {});
+        return fresh;
       } catch (err) {
-        const hit = await cache.match(req, { ignoreSearch: true }) || await cache.match('./index.html');
-        if (hit) return hit;
-        throw err;
+        const c = await caches.open(CACHE);
+        return (await c.match(req)) || (await c.match('./index.html')) || (await c.match('./')) || Response.error();
       }
-    }
+    })());
+    return;
+  }
 
-    // باقي الملفات: كاش أولًا مع تحديث في الخلفية
-    const hit = await cache.match(req, { ignoreSearch: true });
+  // باقي الملفات: من الكاش الأول وبيتحدّث في الخلفية
+  e.respondWith((async function () {
+    const c = await caches.open(CACHE);
+    const hit = await c.match(req);
     if (hit) {
-      fetch(req).then((res) => {
-        if (res && res.ok) cache.put(req, res.clone());
-      }).catch(() => {});
+      fetch(req).then(function (res) {
+        if (res && res.ok) c.put(req, res.clone()).catch(function () {});
+      }).catch(function () {});
       return hit;
     }
     try {
       const res = await fetch(req);
-      if (res && res.ok) cache.put(req, res.clone());
+      if (res && res.ok) c.put(req, res.clone()).catch(function () {});
       return res;
     } catch (err) {
-      const fallback = await cache.match('./index.html');
-      if (fallback) return fallback;
-      throw err;
+      return Response.error();
     }
   })());
 });
