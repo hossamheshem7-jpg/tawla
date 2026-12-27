@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<!-- طاولة — الإصدار ٨ — الطاولة العادية بالضرب والبار، و٣١/محبوسة/جلبهار من غير ضرب + إخراج واضح + نقل القِشاط أكتر من نقطة في حركة واحدة + الزهر بيتلعب للآخر (كل القِشاط وكل ترتيب الزهر) -->
+<!-- طاولة — الإصدار ١٠ — الطاولة العادية بالضرب والبار، و٣١/محبوسة/جلبهار من غير ضرب + إخراج واضح + نقل القِشاط أكتر من نقطة في حركة واحدة + الزهر بيتلعب للآخر (كل القِشاط وكل ترتيب الزهر) + الدبل ٤ حركات منفصلة (كل ضغطة زهرة واحدة) + السلسلة بتفضل لصاحبها طول ما عنده لعب -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
@@ -429,7 +429,7 @@
     <button class="btn primary wide" id="startBtn">ابدأ</button>
     <button class="btn wide" id="installBtn" hidden>ثبّت اللعبة على الشاشة</button>
     <p class="iosHint" id="installHint" hidden>على الآيفون: اضغط زر المشاركة (□↑) تحت، وبعدين «إضافة إلى الشاشة الرئيسية».</p>
-    <p class="foot">ملف واحد، من غير تحميلات · الإصدار ٨</p>
+    <p class="foot">ملف واحد، من غير تحميلات · الإصدار ١٠</p>
   </div>
 </div>
 
@@ -1357,14 +1357,15 @@
     box.hidden = false;
     box.innerHTML = '';
 
-    // سطر واضح: مين صاحب الدبل الحالي وكام حركة
-    const head = document.createElement('div');
-    head.className = 'ladderHead';
-    head.textContent = 'دبل ' + L.DBL_NAME[cs.step] + ' ' + L.DBL_FULL[cs.step] + ' — ٤ حركات ' + toName(cs.owner);
-    box.appendChild(head);
-
     // بنعرض بس المستويات اللي اتلعبت فعلاً في السلسلة دي
     const levels = cs.levels && cs.levels.length ? cs.levels : [{ step: cs.step, owner: cs.owner }];
+
+    // سطر واضح: مين بيلعب المستوى الحالي وكام حركة (مش صاحب السلسلة بالضرورة)
+    const cur = levels[levels.length - 1];
+    const head = document.createElement('div');
+    head.className = 'ladderHead';
+    head.textContent = 'دبل ' + L.DBL_NAME[cs.step] + ' ' + L.DBL_FULL[cs.step] + ' — ٤ حركات ' + toName(cur.owner);
+    box.appendChild(head);
     levels.forEach((lv, i) => {
       const d = document.createElement('div');
       let cls = 'rung';
@@ -1410,7 +1411,9 @@
         if (opts && opts.get('off')) hint = 'اضغط على «إخراج» تحت اللوح — أو اضغط القِشاط تاني';
         else if (forcedIdx >= 0) hint = 'لازم تحرّك القِشاط الأول لحد ما يدخل عند الخصم';
         else if (onBar) hint = state.selected === 'bar' ? 'اختار نقطة تدخّل عليها القِشاط' : 'لازم تدخّل القِشاط اللي في البار الأول — اضغط على البار';
-        else if (state.selected !== null) hint = 'اختار مكان النقل';
+        else if (state.selected !== null) hint = state.dice.length === 4
+          ? 'دبل ٤ حركات — كل ضغطة حركة واحدة، والنقطة القريبة بس'
+          : 'اختار مكان النقل';
         else if (canBearOffFor(turn)) hint = 'الـ١٥ في بيتك — اضغط على قِشاط تشوف حركاته وخروجه';
         else hint = 'اضغط على شيكر تشوف حركاته';
       }
@@ -1480,6 +1483,9 @@
     const dice = state.dice;
     const remain0 = state.remain.slice();
     if (!dice.length || !remain0.length) return out;
+    // الدبل (٤ زهرات): كل ضغطة بتلعب زهرة واحدة بس، عشان اللاعب ياخد ٤ حركات منفصلة
+    // ومايحصلش إن ضغطة واحدة تاكل الأربعة والدور يتحول قبل ما يخلصهم.
+    const oneDie = dice.length === 4;
     const rules = isRace() ? L.RACE_RULES : undefined;
     const legal = (st, vals) => isRace() ? L.rLegalMoves(st, player, vals) : L.legalMoves(st, player, vals);
     const apply = (st, mv) => isRace() ? L.rApplyMove(st, player, mv) : L.applyMove(st, player, mv);
@@ -1493,6 +1499,7 @@
       const key = dest === 'off' ? 'off' : String(dest);
       const prev = out.get(key);
       if (!prev || path.length < prev.length) out.set(key, path.slice());
+      if (oneDie) return;                       // الدبل: حركة واحدة لكل ضغطة
       if (dest === 'off' || !remain.length) return;
       const curBest = bestAt(st, remain);
       if (!curBest) return;
@@ -1592,23 +1599,25 @@
     const step = state.cascade.step + 1;
     const dd = [step, step, step, step];
     const idx = [0, 1, 2, 3];
-    const prev = state.cascade.owner || state.board.turn;
-    const next = L.other(prev);        // التناوب: المستوى الجديد للاعب التاني
-    const order = [next, prev];        // ولو التاني ماعندوش حركة، صاحب المستوى اللي فات بيكمل
+    // صاحب السلسلة (اللي رمى الدبل) بيكمل كل لعبه: الدرجة الجديدة ليه طول ما عنده حركة،
+    // والخصم بياخدها بس لو صاحب السلسلة ماعندوش أي حركة قانونية في الدرجة دي.
+    const holder = state.cascade.owner || state.board.turn;
+    const otherP = L.other(holder);
+    const order = [holder, otherP];
 
     for (const who of order) {
       if (!legalOf(state.board, who, dd, idx).length) continue;
       state.cascade.step = step;
-      state.cascade.owner = who;
       if (!state.cascade.levels) state.cascade.levels = [];
-      state.cascade.levels.push({ step, owner: who, back: who === prev });
+      state.cascade.levels.push({ step, owner: who, back: who === holder });
       state.board.turn = who;
       setDice(dd);
       state.phase = 'move';
       state.selected = null;
-      state.msg = (who === prev)
-        ? nameOf(next) + ' ماعندهوش حركة في ' + L.DBL_NAME[step] + ' ' + L.DBL_FULL[step] + ' — رجع ' + toName(who)
-        : 'دبل ' + L.DBL_NAME[step] + ' ' + L.DBL_FULL[step] + ' — ٤ حركات ' + toName(who);
+      const lack = (nameOf(holder) === 'أنت') ? 'أنت ماعندكش حركة' : nameOf(holder) + ' ماعندوش حركة';
+      state.msg = (who === holder)
+        ? 'دبل ' + L.DBL_NAME[step] + ' ' + L.DBL_FULL[step] + ' — ٤ حركات ' + toName(who)
+        : lack + ' في ' + L.DBL_NAME[step] + ' ' + L.DBL_FULL[step] + ' — الدرجة ' + toName(who);
       if (isHuman(who)) { autoSelect(); render(); }
       else { render(); computerContinue(); }
       return true;
@@ -1843,7 +1852,7 @@
         'ما ينفعش تخرج وانت عندك قِشاط في البار.',
         'ما ينفعش تخرج إلا لما الـ١٥ كلهم يبقوا في بيتك.',
         'الإخراج: لما الـ١٥ كلهم يبقوا في بيتك، اضغط على القِشاط وبعدين على مربّع «إخراج» تحت اللوح — أو اضغط القِشاط مرتين، أو اسحبه بره اللوح.',
-        'تقدر تحرّك القِشاط أكتر من نقطة في حركة واحدة لو الزهر يسمح: اضغط القِشاط وبعدين النقطة البعيدة.',
+        'تقدر تحرّك القِشاط أكتر من نقطة في حركة واحدة لو الزهر يسمح: اضغط القِشاط وبعدين النقطة البعيدة — لكن في الدبل كل ضغطة حركة واحدة بس من الأربعة.',
         'أول واحد يخرج الـ١٥ كلهم يكسب.'
       ]
     },
@@ -1860,7 +1869,7 @@
         'أول ما القِشاط الأول يدخل بيتك، اللعب يرجع عادي لكل القِشاط.',
         'بتلف بالشيكرات حوالين اللوح لحد بيتك (٦ نقط) وبعدين تخرج.',
         'الإخراج: لما الـ١٥ كلهم يبقوا في بيتك، اضغط على القِشاط وبعدين على مربّع «إخراج» تحت اللوح — أو اضغط القِشاط مرتين، أو اسحبه بره اللوح.',
-        'تقدر تحرّك القِشاط أكتر من نقطة في حركة واحدة لو الزهر يسمح: اضغط القِشاط وبعدين النقطة البعيدة.',
+        'تقدر تحرّك القِشاط أكتر من نقطة في حركة واحدة لو الزهر يسمح: اضغط القِشاط وبعدين النقطة البعيدة — لكن في الدبل كل ضغطة حركة واحدة بس من الأربعة.',
         'اللي يخرج الـ١٥ الأول يكسب الجولة وياخد نقطة.',
         'الماتش لـ٣١ نقطة، والنتيجة ظاهرة فوق اللوح.'
       ]
@@ -1878,7 +1887,7 @@
         'لو صاحب الشيكر المحبوس ماعندوش أي حركة تانية في دوره، الحبس بيتفك لوحده عشان اللعبة ما تقفش.',
         'الشيكر المحبوس ما بيمنعش خروج باقي الشيكرات من البيت.',
         'الإخراج: لما الـ١٥ كلهم يبقوا في بيتك، اضغط على القِشاط وبعدين على مربّع «إخراج» تحت اللوح — أو اضغط القِشاط مرتين، أو اسحبه بره اللوح.',
-        'تقدر تحرّك القِشاط أكتر من نقطة في حركة واحدة لو الزهر يسمح: اضغط القِشاط وبعدين النقطة البعيدة.',
+        'تقدر تحرّك القِشاط أكتر من نقطة في حركة واحدة لو الزهر يسمح: اضغط القِشاط وبعدين النقطة البعيدة — لكن في الدبل كل ضغطة حركة واحدة بس من الأربعة.',
       ]
     },
     jalbhar: {
@@ -1892,12 +1901,12 @@
         ,'مفيش ضرب — النقطة اللي فيها قِشاط الخصم مقفولة، ومفيش بار خالص.'
         ,'الخروج من البيت بعد ما الـ١٥ كلهم يوصلوه.',
         'الإخراج: لما الـ١٥ كلهم يبقوا في بيتك، اضغط على القِشاط وبعدين على مربّع «إخراج» تحت اللوح — أو اضغط القِشاط مرتين، أو اسحبه بره اللوح.',
-        'تقدر تحرّك القِشاط أكتر من نقطة في حركة واحدة لو الزهر يسمح: اضغط القِشاط وبعدين النقطة البعيدة.',
+        'تقدر تحرّك القِشاط أكتر من نقطة في حركة واحدة لو الزهر يسمح: اضغط القِشاط وبعدين النقطة البعيدة — لكن في الدبل كل ضغطة حركة واحدة بس من الأربعة.',
         'الزهر العادي بيتلعب حركتين عاديين.',
         'أول دبل يتلعب عادي — اللي رماه بيلعب ٤ حركات كاملة.',
-        'من تاني دبل في السلسلة، اللاعبين بيكملوا بالتناوب — يعني كل مستوى دبل (٢٢، ٣٣، ٤٤، ٥٥، ٦٦) بيتلعب بالتناوب بين اللاعبين بدل ما واحد ياخدهم كلهم.',
+        'من تاني دبل، السلسلة بتبدأ: صاحب الدبل بيكمل كل لعبه — يعني بيلعب المستويات (٢٢، ٣٣، ٤٤، ٥٥، ٦٦) واحد ورا التاني طول ما عنده حركة.',
         'كل دبل بيتلعب ٤ حركات.',
-        'لو اللاعب اللي عليه المستوى ماعندوش حركة، الخصم بيكمل من نفس المستوى.',
+        'الخصم بياخد المستوى الجديد بس لو صاحب السلسلة ماعندهوش ولا حركة قانونية فيه — وبعدها السلسلة بترجع لصاحبها لو عنده لعب.',
         'لو الاتنين ما قدروش يلعبوا المستوى، السلسلة بتقف.',
         'السلم ظاهر فوق اللوح وبيوريك المستوى اللي بيتلعب دلوقتي ومين اللي بيلعبه.'
       ],

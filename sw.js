@@ -1,6 +1,6 @@
-/* طاولة — الإصدار ٨
+/* طاولة — الإصدار ١٠
    كاش جديد كل إصدار: الاسم هنا لازم يتغيّر مع كل نسخة عشان مفيش كاش قديم يفضل شغال. */
-const CACHE = 'tawla-v8-2026-12-26';
+const CACHE = 'tawla-v10-2026-12-27';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png'];
 
 self.addEventListener('install', function (e) {
